@@ -1,5 +1,7 @@
 # @exponentialcms/eleventy
 
+[![CI](https://github.com/se7enxweb/exponentialcms-eleventy/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-eleventy/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/exponentialcms-eleventy/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-eleventy/actions/workflows/live.yml)
+
 [Eleventy](https://www.11ty.dev) 3 integration for the [Exponential CMS](https://github.com/se7enxweb/exponential):
 filters for rich text and images, an async shortcode, global data from queries, and collections for `_data` files
 that read every page with cursors and fail the build when the walk is incomplete, instead of publishing a site with
