@@ -37,4 +37,4 @@ adds `urlAlias` and returns a function for a `_data` file.
 
 **How do I rebuild on publish?** A webhook and a verifying route: [rebuilds.md](rebuilds.md).
 
-**Is it free?** Yes: GNU GPL v2.0 or later.
+**Is it free?** Yes: GNU GPL v2.0 or later, GNU LGPL v2.1 or later, or MIT, at your choice (see [LICENSE](../LICENSE)).
