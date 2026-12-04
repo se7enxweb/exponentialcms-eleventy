@@ -14,13 +14,46 @@
 import { imageAttributes, type ExponentialClient, type ImageValueLike } from '@exponentialcms/client';
 import { escapeHtml, parseRichText, toHtml, toMarkdown, type RenderOptions, type RichTextDocument } from '@exponentialcms/richtext';
 
-/** The part of Eleventy's config object the plugin uses (structural: no import of @11ty/eleventy). */
+/**
+ * The part of Eleventy's config object the plugin uses: `addFilter`, and (optional) `addAsyncShortcode` and
+ * `addGlobalData`. Structural, so the package never imports `@11ty/eleventy`; Eleventy 3's config object fits, and so
+ * does a fake in tests.
+ *
+ * @example
+ * ```ts
+ * import { exponentialPlugin, type EleventyConfigLike } from '@exponentialcms/eleventy';
+ *
+ * // a fake config for a unit test: it records what the plugin registers
+ * const filters = new Map<string, (...args: never[]) => unknown>();
+ * const fake: EleventyConfigLike = { addFilter: (name, callback) => void filters.set(name, callback) };
+ * exponentialPlugin(fake);
+ * console.log([...filters.keys()]); // ['expRichText', 'expRichTextMarkdown', 'expImage']
+ * ```
+ */
 export interface EleventyConfigLike {
   addFilter(name: string, callback: (...args: never[]) => unknown): unknown;
   addAsyncShortcode?(name: string, callback: (...args: never[]) => Promise<unknown>): unknown;
   addGlobalData?(name: string, data: unknown): unknown;
 }
 
+/**
+ * The options of {@link exponentialPlugin}. Without `client` only the three filters are registered; with it also
+ * the shortcode `expNodeRichText` and the global data of `globalData`. `resolveLink`, `renderEmbed`, `renderCustom`
+ * and `headingOffset` go to the rich text renderer of `@exponentialcms/richtext`.
+ *
+ * @example
+ * ```ts
+ * import { exponentialPlugin, type ExponentialPluginOptions } from '@exponentialcms/eleventy';
+ *
+ * const options: ExponentialPluginOptions = {
+ *   client,
+ *   resolveLink: (link) => (link.nodeId ? `/node/${link.nodeId}/` : null),
+ *   headingOffset: 1,
+ *   globalData: { site: { document: '{ siteaccess { name rootNodeId } }' } },
+ * };
+ * eleventyConfig.addPlugin(exponentialPlugin, options);
+ * ```
+ */
 export interface ExponentialPluginOptions {
   /** Needed for the shortcode and the global data; the filters work without it. */
   client?: Pick<ExponentialClient, 'request'>;
@@ -33,7 +66,23 @@ export interface ExponentialPluginOptions {
   globalData?: Record<string, { document: string; variables?: Record<string, unknown> }>;
 }
 
-/** A rich text value as templates hold it: the XML, a RichText field ({ xml }), or a parsed document. */
+/**
+ * A rich text value as templates hold it: the stored XML as a string, a `RichText` field of an answer (`{ xml }`), a
+ * document parsed by `parseRichText()`, or nothing (`null`/`undefined`, rendered as an empty string).
+ *
+ * @example
+ * ```ts
+ * import { parseRichText } from '@exponentialcms/richtext';
+ * import type { RichTextInput } from '@exponentialcms/eleventy';
+ *
+ * const inputs: RichTextInput[] = [
+ *   '<section><paragraph>Hello</paragraph></section>',
+ *   { xml: '<section><paragraph>Hello</paragraph></section>' },
+ *   parseRichText('<section><paragraph>Hello</paragraph></section>'),
+ *   null,
+ * ];
+ * ```
+ */
 export type RichTextInput = string | { xml?: string | null } | RichTextDocument | null | undefined;
 
 function documentOf(value: RichTextInput): RichTextDocument {
@@ -51,6 +100,17 @@ function renderOptions(options: ExponentialPluginOptions): RenderOptions {
   return out;
 }
 
+/**
+ * The options of {@link imageHtml} and of the `expImage` filter's third argument.
+ *
+ * @example
+ * ```ts
+ * import { imageHtml, type ImageHtmlOptions } from '@exponentialcms/eleventy';
+ *
+ * const options: ImageHtmlOptions = { srcSetAliases: ['i480', 'i1200'], sizes: '100vw', alt: 'Photo', loading: 'eager', class: 'hero' };
+ * imageHtml({ alt: 'Harbour', variations: [{ alias: 'i1200', url: '/h.jpg', width: 1200, height: 800 }] }, 'i1200', options);
+ * ```
+ */
 export interface ImageHtmlOptions {
   srcSetAliases?: string[];
   sizes?: string;
@@ -62,10 +122,26 @@ export interface ImageHtmlOptions {
 }
 
 /**
- * The <img> of an image alias as HTML, every attribute escaped; '' when the alias was not asked for or its address is
- * not safe (javascript:, data:).
+ * The `<img>` of an image alias as HTML, every attribute escaped; `''` when the alias was not asked for or its
+ * address is not safe (`javascript:`, `data:`, another scheme). Built on `imageAttributes()` of the client: `srcset`
+ * from `srcSetAliases`, `sizes` only with a srcset, `width`/`height` only as positive whole numbers, `loading="lazy"`
+ * unless `eager`, and `alt` from the image, else `options.alt`, else empty.
  *
- *   imageHtml(article.image, 'i1200', { srcSetAliases: ['i480', 'i1200'], sizes: '100vw' });
+ * @param image - The Image value (`{ alt, variations }`), or null.
+ * @param alias - The alias for `src`.
+ * @param options - See {@link ImageHtmlOptions}.
+ *
+ * @example
+ * ```ts
+ * import { imageHtml } from '@exponentialcms/eleventy';
+ *
+ * const html = imageHtml(
+ *   { alt: 'The harbour', variations: [{ alias: 'i480', url: '/h-480.jpg', width: 480, height: 320 }, { alias: 'i1200', url: '/h-1200.jpg', width: 1200, height: 800 }] },
+ *   'i1200',
+ *   { srcSetAliases: ['i480', 'i1200'], sizes: '100vw' },
+ * );
+ * // <img src="/h-1200.jpg" alt="The harbour" width="1200" height="800" srcset="/h-480.jpg 480w, /h-1200.jpg 1200w" sizes="100vw" loading="lazy">
+ * ```
  */
 export function imageHtml(image: ImageValueLike | null | undefined, alias: string, options: ImageHtmlOptions = {}): string {
   const attributes: { srcSetAliases?: string[]; sizes?: string; alt?: string } = {};
@@ -91,11 +167,20 @@ export function imageHtml(image: ImageValueLike | null | undefined, alias: strin
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /**
- * Global data from one query, for eleventyConfig.addGlobalData() or a _data/*.js file: Eleventy calls the function
- * once per build.
+ * Global data from one query, for `eleventyConfig.addGlobalData()` or a `_data/*.js` file: a function Eleventy calls
+ * once per build, which runs the query and returns its data. A failing query fails the build.
  *
- *   // _data/site.js
- *   export default exponentialGlobalData(client, '{ siteaccess { name rootNodeId } }');
+ * @param client - Anything with the client's `request()`.
+ * @param document - The query.
+ * @param variables - Its variables.
+ *
+ * @example
+ * ```ts
+ * import { exponentialGlobalData } from '@exponentialcms/eleventy';
+ *
+ * // _data/site.js
+ * export default exponentialGlobalData<{ siteaccess: { name: string; rootNodeId: number } }>(client, '{ siteaccess { name rootNodeId } }');
+ * ```
  */
 export function exponentialGlobalData<TData = unknown>(
   client: Pick<ExponentialClient, 'request'>,
@@ -106,12 +191,25 @@ export function exponentialGlobalData<TData = unknown>(
 }
 
 /**
- * Registers the filters expRichText, expRichTextMarkdown and expImage; with a client also the async shortcode
- * expNodeRichText(nodeId, className, field, language?) and the global data of options.globalData.
+ * The Eleventy plugin. Registers the filters `expRichText` (HTML), `expRichTextMarkdown` (Markdown) and `expImage`
+ * (an `<img>`); with a `client` also the async shortcode `expNodeRichText(nodeId, className, field, language?)`, which
+ * reads one rich text field and is asked once per node, field and language in a build, and the global data of
+ * `options.globalData`.
  *
- *   {{ article.body | expRichText | safe }}
- *   {{ article.image | expImage("i1200", { srcSetAliases: ["i480", "i1200"], sizes: "100vw" }) | safe }}
- *   {% expNodeRichText 215, "ng_article", "body" %}
+ * @param eleventyConfig - Eleventy's config object.
+ * @param options - See {@link ExponentialPluginOptions}.
+ *
+ * @example
+ * ```ts
+ * import { exponentialPlugin, type ExponentialPluginOptions } from '@exponentialcms/eleventy';
+ *
+ * // eleventy.config.js
+ * export default function (config: typeof eleventyConfig): void {
+ *   const options: ExponentialPluginOptions = { client, resolveLink: (link) => (link.nodeId ? `/node/${link.nodeId}/` : null) };
+ *   config.addPlugin(exponentialPlugin, options);
+ *   // or call it directly: exponentialPlugin(config, options)
+ * }
+ * ```
  */
 export function exponentialPlugin(eleventyConfig: EleventyConfigLike, options: ExponentialPluginOptions = {}): void {
   const render = renderOptions(options);

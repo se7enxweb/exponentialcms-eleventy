@@ -1,5 +1,17 @@
 # Guide: Exponential with Eleventy 3
 
+**What this is.** A one-page tour of the package: set-up, the plugin, collections, pagination, rebuilds. **When to
+use it.** A quick overview; every topic has its own deep page (see [README.md](README.md)).
+
+Quick example:
+
+```js
+// eleventy.config.js
+import { exponentialPlugin } from '@exponentialcms/eleventy';
+import { client } from './exponential.js';
+export default (eleventyConfig) => eleventyConfig.addPlugin(exponentialPlugin, { client, headingOffset: 1 });
+```
+
 ## Setup
 
 One client per site and siteaccess, in a module of its own so the config and the `_data` files share it:

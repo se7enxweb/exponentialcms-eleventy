@@ -13,6 +13,29 @@ import type { ExponentialClient } from '@exponentialcms/client';
 import { collectChildren, type SortField, type SortOrder, type WalkedNode, type WalkOptions } from '@exponentialcms/query';
 import { safeSlug } from './slug.js';
 
+/**
+ * The options of {@link exponentialCollection}. `client`, `parentId` and `selection` are required; the rest go to the
+ * cursor walk of `@exponentialcms/query` (`depth` 1, `pageSize` 100, `maxPages` 10 000, `sortField` `PATH`,
+ * `sortOrder` `ASC` by default).
+ *
+ * @example
+ * ```ts
+ * import type { ExponentialCollectionOptions } from '@exponentialcms/eleventy';
+ *
+ * const options: ExponentialCollectionOptions = {
+ *   client,
+ *   parentId: 89,
+ *   selection: 'name published ... on ng_article { title }',
+ *   classes: ['ng_article'],
+ *   depth: 3,
+ *   language: 'eng-US',
+ *   pageSize: 50,
+ *   maxPages: 200,
+ *   sortField: 'PUBLISHED',
+ *   sortOrder: 'DESC',
+ * };
+ * ```
+ */
 export interface ExponentialCollectionOptions {
   client: Pick<ExponentialClient, 'request'>;
   /** The node the content is below. */
@@ -29,14 +52,36 @@ export interface ExponentialCollectionOptions {
   sortOrder?: SortOrder;
 }
 
-/** A node of a collection: the selection, the fields every walk reads, and urlAlias. */
+/**
+ * A node of a collection: the fields of the selection, plus `id`, `remoteId`, `modified`, `location { id }` and
+ * `urlAlias`, which every walk reads.
+ *
+ * @example
+ * ```ts
+ * import type { CollectionNode } from '@exponentialcms/eleventy';
+ *
+ * type Article = CollectionNode<{ name: string }>;
+ * const node: Article = { id: 312, remoteId: 'a1', modified: null, location: { id: 868 }, urlAlias: 'news/hello', name: 'Hello' };
+ * ```
+ */
 export type CollectionNode<T = Record<string, unknown>> = WalkedNode<T & { urlAlias?: string | null }>;
 
 /**
- * A function for a _data file (Eleventy calls it once per build) that returns every content below the node. It throws
- * when the walk does not reach the end.
+ * A function for a `_data` file (Eleventy calls it once per build) that returns every content below a node, read
+ * page by page with cursors. It throws when the walk cannot reach the end (a page without a cursor, a repeated cursor,
+ * a node that came twice, more than `maxPages` pages, an error), so the build fails instead of publishing a site with
+ * pages missing. The selection is checked like every selection of `@exponentialcms/query`.
  *
- *   export default exponentialCollection({ client, parentId: 89, selection: 'name', depth: 2 });
+ * @param options - See {@link ExponentialCollectionOptions}.
+ *
+ * @example
+ * ```ts
+ * import { exponentialCollection, paginationItems } from '@exponentialcms/eleventy';
+ *
+ * // _data/articles.js
+ * const articles = exponentialCollection<{ name: string }>({ client, parentId: 89, classes: ['ng_article'], depth: 3, selection: 'name' });
+ * export default async () => paginationItems(await articles());
+ * ```
  */
 export function exponentialCollection<T = Record<string, unknown>>(options: ExponentialCollectionOptions): () => Promise<CollectionNode<T>[]> {
   return () => {
@@ -52,6 +97,17 @@ export function exponentialCollection<T = Record<string, unknown>>(options: Expo
   };
 }
 
+/**
+ * The options of {@link paginationItems}: `stripPrefix` cuts a leading part of every slug; `missing` decides what
+ * happens to a node without a safe slug (its location id, the default, or `skip`).
+ *
+ * @example
+ * ```ts
+ * import type { PaginationItemsOptions } from '@exponentialcms/eleventy';
+ *
+ * const options: PaginationItemsOptions = { stripPrefix: 'showcase/', missing: 'skip' };
+ * ```
+ */
 export interface PaginationItemsOptions {
   /** Cut this prefix of the slug ("showcase/" for content below /showcase). */
   stripPrefix?: string;
@@ -60,10 +116,24 @@ export interface PaginationItemsOptions {
 }
 
 /**
- * The nodes with a safe `slug` from their urlAlias, for pagination with `size: 1` and a permalink such as
- * "/{{ article.slug }}/". Throws when two nodes would get the same slug, and when a node already has a field named slug (alias it).
+ * The nodes with a safe `slug` made from their `urlAlias` (see {@link safeSlug}), for Eleventy pagination with
+ * `size: 1` and a permalink such as `/{{ article.slug }}/`. A node without a safe slug gets its location id, or is
+ * left out with `missing: 'skip'`. Throws when two nodes would get the same slug, and when a node already has a field
+ * named `slug` (alias it in the selection: `contentSlug: slug`).
  *
- *   paginationItems(nodes, { stripPrefix: 'showcase/' }); // [{ ...node, slug: 'article-test' }]
+ * @param nodes - Nodes with `id`, `location` and `urlAlias`.
+ * @param options - See {@link PaginationItemsOptions}.
+ *
+ * @example
+ * ```ts
+ * import { paginationItems } from '@exponentialcms/eleventy';
+ *
+ * const items = paginationItems(
+ *   [{ id: 1, location: { id: 70 }, urlAlias: 'showcase/Article Test' }, { id: 2, location: { id: 71 }, urlAlias: '' }],
+ *   { stripPrefix: 'showcase/' },
+ * );
+ * // [{ ..., slug: 'article-test' }, { ..., slug: '71' }]
+ * ```
  */
 export function paginationItems<T extends { id: number; location: { id: number } | null; urlAlias?: string | null }>(
   nodes: T[],

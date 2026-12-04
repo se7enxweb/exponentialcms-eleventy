@@ -24,11 +24,22 @@ function safeSegment(segment: string): string {
 }
 
 /**
- * The safe slug of a URL alias ("Showcase/Article Test" -> "showcase/article-test"), or null when nothing safe is
- * left (the root's empty alias, "..", "%2e%2e").
+ * The safe slug of a URL alias, or `null` when nothing safe is left. Each segment is decoded, stripped of accents,
+ * lower-cased, reduced to `a-z 0-9 . _ -`, trimmed of leading and trailing dots and dashes, and cut at 100
+ * characters; empty segments, `.` and `..` disappear, and backslashes count as slashes. A slug can therefore go into a
+ * permalink or a file name without leaving its directory.
  *
- *   safeSlug('showcase/article-test'); // 'showcase/article-test'
- *   safeSlug('../../etc/passwd');      // 'etc/passwd'
+ * @param urlAlias - The URL alias.
+ *
+ * @example
+ * ```ts
+ * import { safeSlug } from '@exponentialcms/eleventy';
+ *
+ * safeSlug('Showcase/Article Test'); // 'showcase/article-test'
+ * safeSlug('../../etc/passwd');      // 'etc/passwd'
+ * safeSlug('Café/Crème');            // 'cafe/creme'
+ * safeSlug('');                      // null
+ * ```
  */
 export function safeSlug(urlAlias: string | null | undefined): string | null {
   if (typeof urlAlias !== 'string') return null;

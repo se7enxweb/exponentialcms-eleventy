@@ -89,7 +89,49 @@ the options from front matter or data instead (`{{ article.image | expImage: "i1
 - Slugs are lower case `a-z 0-9 . _ -` segments, never `.` or `..`, so a permalink cannot leave the output folder.
 - Use an anonymous client for public content; an API key belongs in an environment variable of the build only.
 
-More in [docs/guide.md](docs/guide.md).
+## Features
+
+- **Filters** `expRichText` (HTML), `expRichTextMarkdown` and `expImage` (an `<img>` with srcset), every value escaped.
+- **An async shortcode** `expNodeRichText` for one rich text field of one node, asked once per build.
+- **Global data** from queries, in the plugin options or as `_data` files.
+- **Collections** that read every content below a node with cursors and **fail the build** on an incomplete walk.
+- **Safe permalinks** from URL aliases, with collision checks.
+- No runtime dependency and no import of Eleventy: a structural config type, testable without Eleventy.
+
+## Compatibility
+
+| | Supported | Tested in CI |
+|---|---|---|
+| Node.js | 20, 22, 24 | yes |
+| Eleventy | 3.x | no: a stand-in of its config object is |
+| Template languages | Nunjucks, Liquid, WebC, JavaScript | no (filters are plain functions) |
+| Module formats | ESM and CommonJS, typed | yes (`check:cjs`, `npm pack --dry-run`) |
+| Exponential | 6.0 and later, GraphQL API on | daily live integration job |
+
+## Documentation
+
+Start at **[docs/README.md](docs/README.md)**: reading paths for beginners, site developers, operations and
+maintainers.
+
+| | |
+|---|---|
+| [Getting started](docs/getting-started.md) | the first hour |
+| [Configuration](docs/configuration.md) | every option |
+| [API reference](docs/api-reference.md) | every export, generated |
+| [The plugin](docs/plugin.md), [Collections](docs/collections.md), [Pagination and permalinks](docs/pagination-and-permalinks.md), [Templates](docs/templates.md), [Rebuilds](docs/rebuilds.md) | deep dives |
+| [Errors](docs/errors-and-retries.md), [Security](docs/security.md), [Performance](docs/performance.md), [Testing](docs/testing.md), [Languages](docs/i18n.md) | guides |
+| [Troubleshooting](docs/troubleshooting.md), [FAQ](docs/faq.md), [Glossary](docs/glossary.md) | help |
+| [Examples](examples/README.md) | 7 runnable programs |
+
+## Development
+
+```bash
+npm ci
+npm run lint && npm run typecheck && npm test && npm run build && npm run docs:check && npm run examples
+```
+
+See [docs/maintainers.md](docs/maintainers.md).
+
 
 ## License
 
