@@ -58,13 +58,17 @@ permalink: "/{{ article.slug }}/"
 {{ article.body | expRichText | safe }}
 ```
 
+The object literal in the `expImage` call is Nunjucks syntax. Liquid has no object literals in filter arguments: pass
+the options from front matter or data instead (`{{ article.image | expImage: "i1200", imageOptions }}` with
+`imageOptions` defined in the front matter), and leave out `| safe`, since Liquid does not escape filter output.
+
 ## API
 
 | Export | What it does |
 |---|---|
 | `exponentialPlugin(eleventyConfig, { client?, resolveLink?, renderEmbed?, renderCustom?, headingOffset?, globalData? })` | adds the filters `expRichText`, `expRichTextMarkdown`, `expImage`; with a client the async shortcode `expNodeRichText(nodeId, className, field, language?)` and the global data |
 | `exponentialCollection({ client, parentId, selection, classes?, depth?, language?, pageSize?, maxPages?, sortField?, sortOrder? })` | `() => Promise<nodes>` for a `_data` file, on `collectChildren`; always reads `urlAlias`; throws on an incomplete walk |
-| `paginationItems(nodes, { stripPrefix?, missing? })` | the nodes with a safe `slug` from `urlAlias`; throws when two nodes get the same slug |
+| `paginationItems(nodes, { stripPrefix?, missing? })` | the nodes with a safe `slug` from `urlAlias`; throws when two nodes get the same slug, and when a node already has a `slug` field (alias it: `contentSlug: slug`) |
 | `exponentialGlobalData(client, document, variables?)` | `() => Promise<data>` for `addGlobalData()` or a `_data` file |
 | `imageHtml(image, alias, { srcSetAliases?, sizes?, alt?, loading?, class? })` | the `<img>` HTML the `expImage` filter returns |
 | `safeSlug(urlAlias)` | safe path segments of a URL alias, or `null` |
@@ -73,7 +77,9 @@ permalink: "/{{ article.slug }}/"
 
 - Rich text is rendered by `@exponentialcms/richtext`: every text and attribute is escaped, and links keep a safe
   scheme only. The filters return HTML, so use `| safe` in Nunjucks; the output is safe to insert.
-- `expImage` builds on `imageAttributes()` and escapes every attribute; `javascript:` and `data:` addresses give `''`.
+- `expImage` builds on `imageAttributes()` and escapes every attribute; `javascript:` and `data:` addresses give `''`,
+  and `width` / `height` are written only when they are positive whole numbers.
+- `expNodeRichText` reads only an own field of the answer, so names such as `constructor` render nothing.
 - Values travel as GraphQL variables. The class and field names of `expNodeRichText` must be identifiers, and
   selections are checked with `checkSelection`.
 - A walk that cannot reach the end (missing or repeated cursor, `maxPages`, an error) throws, so the build stops

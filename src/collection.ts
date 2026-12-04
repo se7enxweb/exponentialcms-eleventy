@@ -61,7 +61,7 @@ export interface PaginationItemsOptions {
 
 /**
  * The nodes with a safe `slug` from their urlAlias, for pagination with `size: 1` and a permalink such as
- * "/{{ article.slug }}/". Throws when two nodes would get the same slug.
+ * "/{{ article.slug }}/". Throws when two nodes would get the same slug, and when a node already has a field named slug (alias it).
  *
  *   paginationItems(nodes, { stripPrefix: 'showcase/' }); // [{ ...node, slug: 'article-test' }]
  */
@@ -73,6 +73,9 @@ export function paginationItems<T extends { id: number; location: { id: number }
   const seen = new Map<string, number>();
   const out: (T & { slug: string })[] = [];
   for (const node of nodes) {
+    if (Object.hasOwn(node, 'slug')) {
+      throw new Error(`exponential: content ${node.id} has a field named slug, which paginationItems() sets; alias it in the selection (contentSlug: slug)`);
+    }
     let slug = safeSlug(node.urlAlias);
     if (slug !== null && prefix !== null) {
       slug = slug === prefix ? null : slug.startsWith(`${prefix}/`) ? slug.slice(prefix.length + 1) : slug;

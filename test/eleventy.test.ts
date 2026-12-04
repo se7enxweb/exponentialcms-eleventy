@@ -138,3 +138,20 @@ test('paginationItems adds slugs, strips a prefix and refuses duplicates', () =>
   assert.deepEqual(paginationItems([node(1, ''), node(2, 'b')], { missing: 'skip' }).map((i) => i.slug), ['b']);
   assert.throws(() => paginationItems([node(1, 'A b'), node(2, 'a-b')]), /would both be published at a-b/);
 });
+
+test('review: sizes only as positive integers, own fields only, slug is reserved', async () => {
+  const variations = (width: unknown, height: unknown) => [{ alias: 'a', url: '/a.jpg', width, height }] as never;
+  assert.equal(imageHtml({ variations: variations(480, 320) }, 'a'), '<img src="/a.jpg" alt="" width="480" height="320" loading="lazy">');
+  for (const [w, h] of [[0, -1], [1.5, Number.NaN], ['480" onload="x', { toString: () => '1' }]]) {
+    const out = imageHtml({ variations: variations(w, h) }, 'a');
+    assert.equal(out, '<img src="/a.jpg" alt="" loading="lazy">', JSON.stringify([w, h]));
+  }
+  const calls: string[] = [];
+  const client = { request: async <T>(document: string) => (calls.push(document), { node: {} } as T) };
+  const config = fakeConfig();
+  exponentialPlugin(config, { client });
+  const shortcode = config.shortcodes.get('expNodeRichText');
+  assert.equal(await shortcode?.(1, 'ng_article', 'constructor'), '');
+  assert.equal(await shortcode?.(1, 'ng_article', '__proto__'), '');
+  assert.throws(() => paginationItems([node(1, 'a'), { ...node(2, 'b'), slug: 'x' }]), /field named slug, which paginationItems\(\) sets/);
+});

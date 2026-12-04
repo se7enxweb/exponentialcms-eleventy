@@ -75,8 +75,12 @@ export function imageHtml(image: ImageValueLike | null | undefined, alias: strin
   const img = imageAttributes(image, alias, attributes);
   if (!img) return '';
   const parts: string[] = [`src="${escapeHtml(img.src)}"`, `alt="${escapeHtml(img.alt)}"`];
-  if (img.width !== undefined) parts.push(`width="${img.width}"`);
-  if (img.height !== undefined) parts.push(`height="${img.height}"`);
+  // only a positive whole number is a size; anything else from the server is left out (and escaped all the same)
+  const size = (value: unknown): string | null => (typeof value === 'number' && Number.isInteger(value) && value > 0 ? escapeHtml(String(value)) : null);
+  const width = size(img.width);
+  const height = size(img.height);
+  if (width !== null) parts.push(`width="${width}"`);
+  if (height !== null) parts.push(`height="${height}"`);
   if (img.srcset !== undefined) parts.push(`srcset="${escapeHtml(img.srcset)}"`);
   if (img.sizes !== undefined) parts.push(`sizes="${escapeHtml(img.sizes)}"`);
   parts.push(`loading="${options.loading === 'eager' ? 'eager' : 'lazy'}"`);
@@ -137,7 +141,9 @@ export function exponentialPlugin(eleventyConfig: EleventyConfigLike, options: E
         .request<{ node: Record<string, { xml?: string | null } | null | undefined> | null }>(document, variables)
         .then((data) => {
           if (!data.node) throw new Error(`expNodeRichText: node ${nodeId} cannot be read`);
-          return toHtml(documentOf(data.node[field] ?? null), render);
+          // an own field only: "constructor" or "__proto__" never reach the renderer
+          const value = Object.hasOwn(data.node, field) ? data.node[field] : null;
+          return toHtml(documentOf(value ?? null), render);
         });
       pending.catch(() => cache.delete(key));
       cache.set(key, pending);
