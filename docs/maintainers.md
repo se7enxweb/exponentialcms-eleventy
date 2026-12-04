@@ -63,7 +63,6 @@ renderer only if templates need one (images and rich text have theirs). Its valu
 
 ## Known limits (candidates for future work)
 
-- `exponentialCollection` passes no abort signal to the walk.
 - The shortcode cache lives as long as the plugin registration.
 - `safeSlug` keeps ASCII only.
 

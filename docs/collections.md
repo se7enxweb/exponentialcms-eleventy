@@ -84,10 +84,22 @@ A `COMPLEXITY_LIMIT` error fails the build at the first page: lower `pageSize`.
 Each error fails the Eleventy build. A static site built from half a walk would silently drop pages (and with a
 deploy that removes old files, take them offline); failing keeps the last good deploy online.
 
+## Cancelling a walk
+
+Pass `signal` to stop a walk: it goes to every request, so a request in flight stops too, and it is checked before
+each page. An abort during a request throws the client's `ExponentialAbortError` (its `cause` is the signal's
+reason); an abort between pages throws the reason itself. Either way the walk returns nothing, so no partial
+collection reaches the build.
+
+```ts
+import { exponentialCollection } from '@exponentialcms/eleventy';
+
+// a build that must not hang on a slow site: give up after two minutes
+export default exponentialCollection({ client, parentId: 89, selection: 'name', signal: AbortSignal.timeout(120_000) });
+```
+
 ## Limits
 
-- The walk cannot be cancelled: `exponentialCollection` passes no abort signal. A hung request ends at the client's
-  `timeoutMs` (30 s by default, per attempt).
 - Every page is a separate request; 10 000 articles at 100 per page are 100 requests. Use a key for the build if the
   anonymous rate limit (120 per minute per address) is in the way.
 - The array is held in memory with every selected field. For very large sites, select only what pages show.

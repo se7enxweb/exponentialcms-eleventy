@@ -2,6 +2,8 @@
 
 ## 1.0.0 (not released yet)
 
+- Added: `exponentialCollection()` takes a `signal`, passed to every request of the walk and checked before each page.
+- Updated: The tests use the current client, query and rich text packages, whose Markdown encodes `(` and `)` in link addresses.
 - Updated: documentation: a guide per topic, deep dives on the plugin, collections, permalinks, template languages
   and rebuilds, an API reference generated from TSDoc with an example for every export, and 7 runnable examples;
   CI type-checks every code block of the documentation and runs the examples.

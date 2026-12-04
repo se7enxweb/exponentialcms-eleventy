@@ -116,6 +116,34 @@ test('a collection whose walk does not reach the end throws (the build fails)', 
   await assert.rejects(exponentialCollection({ client, parentId: 0, selection: 'name' })(), TypeError);
 });
 
+test('a collection passes its signal to every request and stops between pages', async () => {
+  const pages = [page([node(1, 'a')], 'c1'), page([node(2, 'b')], 'c2'), page([node(3, 'c')], null)];
+  const controller = new AbortController();
+  const signals: (AbortSignal | undefined)[] = [];
+  const client = {
+    request: async <T>(_document: string, _variables?: Record<string, unknown>, options?: { signal?: AbortSignal }) => {
+      signals.push(options?.signal);
+      if (signals.length === 1) controller.abort(new Error('the build was stopped'));
+      return pages.shift() as T;
+    },
+  };
+  await assert.rejects(exponentialCollection({ client, parentId: 89, selection: 'name', signal: controller.signal })(), /the build was stopped/);
+  assert.equal(signals.length, 1, 'no request after the abort');
+  assert.equal(signals[0], controller.signal, 'the request carried the signal');
+  // an already aborted signal sends nothing
+  const none: unknown[] = [];
+  const idle = { request: async <T>() => (none.push(1), page([], null) as T) };
+  await assert.rejects(exponentialCollection({ client: idle, parentId: 89, selection: 'name', signal: AbortSignal.abort(new Error('stop')) })(), /stop/);
+  assert.equal(none.length, 0);
+});
+
+test('Markdown of rich text encodes a link address with a parenthesis (current richtext)', () => {
+  const config = fakeConfig();
+  exponentialPlugin(config);
+  const md = String(config.filters.get('expRichTextMarkdown')?.('<section><paragraph><link href="https://en.wikipedia.org/wiki/Foo_(bar)">x</link></paragraph></section>'));
+  assert.match(md, /\[x\]\(https:\/\/en\.wikipedia\.org\/wiki\/Foo_%28bar%29\)/);
+});
+
 test('safeSlug keeps safe path segments only', () => {
   assert.equal(safeSlug('Showcase/Article Test'), 'showcase/article-test');
   assert.equal(safeSlug('../../etc/passwd'), 'etc/passwd');

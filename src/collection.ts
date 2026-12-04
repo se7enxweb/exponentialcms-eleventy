@@ -10,7 +10,7 @@
  */
 
 import type { ExponentialClient } from '@exponentialcms/client';
-import { collectChildren, type SortField, type SortOrder, type WalkedNode, type WalkOptions } from '@exponentialcms/query';
+import { collectChildren, type RequestClient, type SortField, type SortOrder, type WalkedNode, type WalkOptions } from '@exponentialcms/query';
 import { safeSlug } from './slug.js';
 
 /**
@@ -33,6 +33,7 @@ import { safeSlug } from './slug.js';
  *   maxPages: 200,
  *   sortField: 'PUBLISHED',
  *   sortOrder: 'DESC',
+ *   signal: AbortSignal.timeout(120_000),
  * };
  * ```
  */
@@ -50,6 +51,12 @@ export interface ExponentialCollectionOptions {
   maxPages?: number;
   sortField?: SortField;
   sortOrder?: SortOrder;
+  /**
+   * Cancels the walk: it goes to every request (a request in flight stops too) and is checked before each page. An
+   * abort during a request throws the client's `ExponentialAbortError` (its `cause` is the reason), an abort between
+   * pages the reason itself; either way nothing partial is returned.
+   */
+  signal?: AbortSignal;
 }
 
 /**
@@ -70,7 +77,8 @@ export type CollectionNode<T = Record<string, unknown>> = WalkedNode<T & { urlAl
  * A function for a `_data` file (Eleventy calls it once per build) that returns every content below a node, read
  * page by page with cursors. It throws when the walk cannot reach the end (a page without a cursor, a repeated cursor,
  * a node that came twice, more than `maxPages` pages, an error), so the build fails instead of publishing a site with
- * pages missing. The selection is checked like every selection of `@exponentialcms/query`.
+ * pages missing. The selection is checked like every selection of `@exponentialcms/query`. `signal` cancels it: the
+ * walk throws and returns nothing.
  *
  * @param options - See {@link ExponentialCollectionOptions}.
  *
@@ -81,6 +89,9 @@ export type CollectionNode<T = Record<string, unknown>> = WalkedNode<T & { urlAl
  * // _data/articles.js
  * const articles = exponentialCollection<{ name: string }>({ client, parentId: 89, classes: ['ng_article'], depth: 3, selection: 'name' });
  * export default async () => paginationItems(await articles());
+ *
+ * // a build that must not hang: give up after two minutes
+ * const bounded = exponentialCollection({ client, parentId: 89, selection: 'name', signal: AbortSignal.timeout(120_000) });
  * ```
  */
 export function exponentialCollection<T = Record<string, unknown>>(options: ExponentialCollectionOptions): () => Promise<CollectionNode<T>[]> {
@@ -93,7 +104,14 @@ export function exponentialCollection<T = Record<string, unknown>>(options: Expo
     if (options.maxPages !== undefined) walk.maxPages = options.maxPages;
     if (options.sortField !== undefined) walk.sortField = options.sortField;
     if (options.sortOrder !== undefined) walk.sortOrder = options.sortOrder;
-    return collectChildren<T & { urlAlias?: string | null }>(options.client, walk);
+    const signal = options.signal;
+    let client: RequestClient = options.client;
+    if (signal) {
+      walk.signal = signal;
+      // every request of the walk carries the signal, so a page in flight stops at once
+      client = { request: (document, variables) => options.client.request(document, variables, { signal }) };
+    }
+    return collectChildren<T & { urlAlias?: string | null }>(client, walk);
   };
 }
 

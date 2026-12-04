@@ -254,7 +254,8 @@ const inputs: RichTextInput[] = [
 A function for a `_data` file (Eleventy calls it once per build) that returns every content below a node, read
 page by page with cursors. It throws when the walk cannot reach the end (a page without a cursor, a repeated cursor,
 a node that came twice, more than `maxPages` pages, an error), so the build fails instead of publishing a site with
-pages missing. The selection is checked like every selection of `@exponentialcms/query`.
+pages missing. The selection is checked like every selection of `@exponentialcms/query`. `signal` cancels it: the
+walk throws and returns nothing.
 
 ```ts declaration
 function exponentialCollection<T = Record<string, unknown>>(options: ExponentialCollectionOptions): () => Promise<CollectionNode<T>[]>;
@@ -272,6 +273,9 @@ import { exponentialCollection, paginationItems } from '@exponentialcms/eleventy
 // _data/articles.js
 const articles = exponentialCollection<{ name: string }>({ client, parentId: 89, classes: ['ng_article'], depth: 3, selection: 'name' });
 export default async () => paginationItems(await articles());
+
+// a build that must not hang: give up after two minutes
+const bounded = exponentialCollection({ client, parentId: 89, selection: 'name', signal: AbortSignal.timeout(120_000) });
 ```
 
 ### paginationItems
@@ -349,6 +353,7 @@ interface ExponentialCollectionOptions {
     maxPages?: number;
     sortField?: SortField;
     sortOrder?: SortOrder;
+    signal?: AbortSignal;
 }
 ```
 
@@ -364,6 +369,7 @@ interface ExponentialCollectionOptions {
 | `maxPages?` | `number` |  |  |
 | `sortField?` | `SortField` |  |  |
 | `sortOrder?` | `SortOrder` |  |  |
+| `signal?` | `AbortSignal` |  | Cancels the walk: it goes to every request (a request in flight stops too) and is checked before each page. An abort during a request throws the client's `ExponentialAbortError` (its `cause` is the reason), an abort between pages the reason itself; either way nothing partial is returned. |
 
 **Example**
 
@@ -381,6 +387,7 @@ const options: ExponentialCollectionOptions = {
   maxPages: 200,
   sortField: 'PUBLISHED',
   sortOrder: 'DESC',
+  signal: AbortSignal.timeout(120_000),
 };
 ```
 

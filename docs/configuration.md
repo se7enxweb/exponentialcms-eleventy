@@ -52,6 +52,7 @@ exponentialPlugin(eleventyConfig, options);
 | `maxPages` | `number` | `10000` | More pages than this throws. |
 | `sortField` | `SortField` | `PATH` | `PATH`, `PUBLISHED`, `MODIFIED`, `SECTION`, `DEPTH`, `CLASS_IDENTIFIER`, `CLASS_NAME`, `PRIORITY`, `NAME`, `NODE_ID`. |
 | `sortOrder` | `SortOrder` | `ASC` | `ASC` or `DESC`. |
+| `signal` | `AbortSignal` | none | Cancels the walk: passed to every request and checked before each page; an aborted walk throws and returns nothing (`ExponentialAbortError` during a request, the reason between pages). |
 
 ```ts
 import { exponentialCollection } from '@exponentialcms/eleventy';

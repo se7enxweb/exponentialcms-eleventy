@@ -23,5 +23,6 @@ export default exponentialCollection({ client, parentId: 89, classes: ['ng_artic
 | the parent cannot be read | throws `node P cannot be read` |
 | a selection with unbalanced braces | throws before any request |
 | any request error | the client's error, after its retries |
+| `signal` aborts | the request in flight stops (the client's `ExponentialAbortError`, its `cause` the reason); between pages, the signal's reason; no further page is asked for |
 
 A thrown error fails the Eleventy build, so a site is never published with pages missing.

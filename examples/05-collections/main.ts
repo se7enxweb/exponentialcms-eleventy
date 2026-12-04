@@ -1,6 +1,6 @@
 // exponentialCollection(): every content below a node, page by page with cursors; an incomplete walk fails the build.
 import assert from 'node:assert/strict';
-import { createClient } from '@exponentialcms/client';
+import { createClient, ExponentialAbortError } from '@exponentialcms/client';
 import { exponentialCollection, type CollectionNode, type ExponentialCollectionOptions } from '@exponentialcms/eleventy';
 import { articles, walkPage } from '../_mock/eleventy.js';
 import { mockSite, show } from '../_mock/site.js';
@@ -28,3 +28,18 @@ await assert.rejects(exponentialCollection({ client: createClient({ url: 'https:
 
 // a selection that tries to break out of the node is refused before any request
 await assert.rejects(exponentialCollection({ client, parentId: 89, selection: 'name } } evil {' })());
+
+// signal: an abort stops the request in flight (the client throws ExponentialAbortError, whose cause is the reason),
+// no further page is asked for, and nothing partial is returned
+const stop = new AbortController();
+const slow = mockSite({
+  operations: {
+    ExponentialWalkChildren: (request) => {
+      stop.abort(new Error('the build was stopped'));
+      return { data: walkPage(request.variables) };
+    },
+  },
+});
+const stoppable = exponentialCollection({ client: createClient({ url: 'https://cms.example.com', fetch: slow.fetch }), parentId: 89, selection: 'name', pageSize: 3, signal: stop.signal });
+await assert.rejects(stoppable(), (error: unknown) => error instanceof ExponentialAbortError && String((error as Error).cause).includes('the build was stopped'));
+assert.equal(slow.requests.length, 1, 'no request after the abort');

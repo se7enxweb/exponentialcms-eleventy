@@ -28,8 +28,6 @@ The package has **no runtime dependencies** and never imports `@11ty/eleventy`. 
 | `@exponentialcms/richtext` | `^1.0.0` | no | rendering rich text |
 | `@11ty/eleventy` | `^3.0.0` | yes | your site; the package only needs its config object |
 
-Use a current `@exponentialcms/richtext`: earlier commits wrote link addresses with `)` into Markdown unencoded.
-
 ### Before the first npm release
 
 Install every package from GitHub; each builds itself on install (`prepare`):
