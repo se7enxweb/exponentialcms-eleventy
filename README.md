@@ -1,6 +1,6 @@
 # @exponentialcms/eleventy
 
-[![CI](https://github.com/se7enxweb/exponentialcms-eleventy/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-eleventy/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/exponentialcms-eleventy/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-eleventy/actions/workflows/live.yml) [![License: GPL-2.0-or-later OR LGPL-2.1-or-later OR MIT](https://img.shields.io/badge/license-GPL--2.0--or--later%20OR%20LGPL--2.1--or--later%20OR%20MIT-blue)](LICENSE)
+[![CI](https://github.com/se7enxweb/exponentialcms-eleventy/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-eleventy/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/exponentialcms-eleventy/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-eleventy/actions/workflows/live.yml) [![License: GPL-2.0-or-later OR LGPL-2.1-or-later OR MIT](https://img.shields.io/badge/license-GPL--2.0--or--later%20OR%20LGPL--2.1--or--later%20OR%20MIT-blue)](LICENSE) ![npm: not published yet](https://img.shields.io/badge/npm-not%20published%20yet-lightgrey)
 
 [Eleventy](https://www.11ty.dev) 3 integration for the [Exponential CMS](https://github.com/se7enxweb/exponential):
 filters for rich text and images, an async shortcode, global data from queries, and collections for `_data` files
@@ -8,6 +8,8 @@ that read every page with cursors and fail the build when the walk is incomplete
 pages missing. TypeScript, ESM and CommonJS, Node 20+, no runtime dependencies, no import of `@11ty/eleventy`.
 
 > Status: 1.0.0, not published yet. Peers: `@exponentialcms/client`, `@exponentialcms/query`, `@exponentialcms/richtext`.
+
+> New here? The [5-minute Hello World](https://github.com/se7enxweb/create-exponentialcms/blob/main/docs/getting-started.md) runs Exponential 6 in a container and puts a typed query on a page.
 
 ```sh
 npm install @exponentialcms/client @exponentialcms/query @exponentialcms/richtext @exponentialcms/eleventy
