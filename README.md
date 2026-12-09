@@ -13,9 +13,6 @@ pages missing. TypeScript, ESM and CommonJS, Node 20+, no runtime dependencies, 
 npm i @exponentialcms/eleventy @exponentialcms/client @exponentialcms/query @exponentialcms/richtext
 ```
 
-> Not on npm yet: until the first release, install from GitHub instead:
-> `npm i github:se7enxweb/exponentialcms-eleventy github:se7enxweb/exponentialcms-client github:se7enxweb/exponentialcms-query github:se7enxweb/exponentialcms-richtext`.
-
 Peer dependencies: `@exponentialcms/client` ^1.0.0, `@exponentialcms/query` ^1.0.0, `@exponentialcms/richtext`
 ^1.0.0, and `@11ty/eleventy` ^3.0.0 (optional: the package never imports it). Exponential 6.0 or later with the
 GraphQL API switched on. More: [docs/installation.md](docs/installation.md).

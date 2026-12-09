@@ -1,6 +1,6 @@
 {
   "name": "@exponentialcms/eleventy",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Eleventy 3 integration for the Exponential CMS: rich text and image filters, an async shortcode, global data, and collections for _data files built on a cursor walk that fails the build instead of publishing a partial site.",
   "keywords": [
     "exponential",
@@ -64,9 +64,9 @@
     "examples": "node scripts/clean.mjs build-examples && tsc -p tsconfig.examples.json && node scripts/run-examples.mjs"
   },
   "peerDependencies": {
-    "@exponentialcms/client": "^1.0.0",
-    "@exponentialcms/query": "^1.0.0",
-    "@exponentialcms/richtext": "^1.0.0",
+    "@exponentialcms/client": "^1.0.2",
+    "@exponentialcms/query": "^1.0.2",
+    "@exponentialcms/richtext": "^1.0.2",
     "@11ty/eleventy": "^3.0.0"
   },
   "peerDependenciesMeta": {
@@ -80,9 +80,9 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@exponentialcms/client": "github:se7enxweb/exponentialcms-client#4e4501f26194c7c532eab38eff6f9b0143deeaa6",
-    "@exponentialcms/query": "github:se7enxweb/exponentialcms-query#eced2f9d0cdccfd572ee5bed20c0a7afa01b42da",
-    "@exponentialcms/richtext": "github:se7enxweb/exponentialcms-richtext#3ee8529946eadcf5724be09152d4f736e840163a",
+    "@exponentialcms/client": "^1.0.2",
+    "@exponentialcms/query": "^1.0.2",
+    "@exponentialcms/richtext": "^1.0.2",
     "@types/node": "20.19.43",
     "eslint": "10.16.0",
     "typescript": "5.9.3",
