@@ -1,6 +1,6 @@
 {
   "name": "@exponentialcms/eleventy",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Eleventy 3 integration for the Exponential CMS: rich text and image filters, an async shortcode, global data, and collections for _data files built on a cursor walk that fails the build instead of publishing a partial site.",
   "keywords": [
     "exponential",
